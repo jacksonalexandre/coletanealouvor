@@ -1,0 +1,3 @@
+[{"id":"hasd","sigla":"HASD","nome":"Hinário Adventista do Sétimo Dia","ordem":1,"tipo":"hinario","fonte_url":null,"filtro_titulo":null,"excluir_titulo":null}, 
+ {"id":"menos-um","sigla":"Menos Um","nome":"Menos Um (canal do YouTube)","ordem":2,"tipo":"canal","fonte_url":"https://www.youtube.com/@menosum7/videos","filtro_titulo":"menos um","excluir_titulo":null}, 
+ {"id":"minha-vida-viagem","sigla":"Minha Vida é uma Viagem","nome":"Minha Vida é uma Viagem (canal do YouTube)","ordem":3,"tipo":"canal","fonte_url":"https://www.youtube.com/@minhavidaeumaviagem/videos","filtro_titulo":null,"excluir_titulo":"completo|maratona|\\+\\s*de\\s*\\d|minutos|mais assistidos|\\bmix\\b|m[uú]sicas sobre|playback|karaok[eê]|libras"}]
