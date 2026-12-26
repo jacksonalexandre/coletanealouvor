@@ -13,6 +13,7 @@ import { type BibleVersionId, DEFAULT_BIBLE_VERSION, isBibleVersion } from "@/li
 import { DEFAULT_LAYOUT, type Layout, normalizeLayout } from "@/lib/layout";
 import { DEFAULT_PASSAGE_STYLE, type PassageStyle } from "@/lib/passageStyle";
 import { openDisplayWindow } from "@/lib/screens";
+import { pruneFiles } from "@/lib/files";
 import { loadBible, loadHymnal, loadVideoMap, local } from "@/lib/storage";
 import { parseVideoId } from "@/lib/youtube";
 import { canEditHymns, useAuth } from "@/store/useAuth";
@@ -63,6 +64,8 @@ type State = {
   bibleLoading: boolean;
 
   setlist: SetlistItem[];
+  /** Itens novos entram antes deste item do roteiro; null = no final. */
+  insertBefore: string | null;
   /** Uid do item do roteiro em cartaz na projeção agora (hino ou passagem). */
   activeUid: string | null;
   /** Hino selecionado no painel (busca/roteiro) — só o que está em cartaz de verdade. */
@@ -71,7 +74,7 @@ type State = {
   hymnUid: string | null;
   /** Hino em cartaz na projeção agora; só muda com uma ação explícita (Tocar, duplo clique, próximo/anterior). */
   liveHymnId: number | null;
-  /** Vídeo avulso (link colado) em cartaz; excludente com o hino e a passagem. */
+  /** Mídia avulsa (link colado ou arquivo) em cartaz; excludente com o hino e a passagem. */
   liveLink: LiveLink | null;
   /** Passagem em cartaz na projeção; excludente com o vídeo do hino. */
   passage: PassageRef | null;
@@ -154,6 +157,9 @@ type Actions = {
   setVideo: (hymnId: number, input: string) => boolean;
   clearVideo: (hymnId: number) => void;
 
+  setInsertBefore: (uid: string | null) => void;
+  /** Troca o título e/ou o que o item abre, sem mexer no que está no ar. */
+  updateSetlistItem: (item: SetlistItem) => void;
   addToSetlist: (id: number) => void;
   addPassageToSetlist: (ref: PassageRef) => void;
   addLabelToSetlist: (text: string) => void;
@@ -187,6 +193,30 @@ function hymnalState(hymnal: Hymnal) {
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
+/** Acrescenta itens no ponto escolhido pelo operador, ou no final. */
+function insertItems(state: State, items: SetlistItem[]) {
+  const setlist = [...state.setlist];
+  const at = setlist.findIndex((item) => item.uid === state.insertBefore);
+  setlist.splice(at < 0 ? setlist.length : at, 0, ...items);
+  local.set("setlist", setlist);
+  return { setlist };
+}
+
+/** Só a mídia do item, sem os campos do roteiro. */
+const linkOf = ({ uid: _uid, type: _type, ...link }: Extract<SetlistItem, { type: "video" }>) => link as LiveLink;
+
+const isLocalFile = (file: unknown) => {
+  const value = file as Partial<Record<"id" | "name" | "kind", unknown>> | null | undefined;
+  return (
+    typeof value?.id === "string" &&
+    typeof value.name === "string" &&
+    ["video", "audio", "image"].includes(value.kind as string)
+  );
+};
+
+/** Imagem não toca: entra no ar direto, sem play. */
+const isPlayable = (link: LiveLink | null) => link?.file?.kind !== "image";
+
 /** Formato antigo do roteiro guardava só hinos, sem o campo "type". */
 function normalizeSetlist(raw: unknown): SetlistItem[] {
   if (!Array.isArray(raw)) return [];
@@ -194,7 +224,7 @@ function normalizeSetlist(raw: unknown): SetlistItem[] {
     if (!item || typeof item !== "object" || typeof item.uid !== "string") return [];
     if (item.type === "hymn" && typeof item.hymnId === "number") return [item as SetlistItem];
     if (item.type === "label" && typeof item.text === "string") return [item as SetlistItem];
-    if (item.type === "video" && typeof item.videoId === "string" && typeof item.title === "string") {
+    if (item.type === "video" && typeof item.title === "string" && (typeof item.videoId === "string" || isLocalFile(item.file))) {
       return [item as SetlistItem];
     }
     if (
@@ -239,6 +269,7 @@ export const useApp = create<State & Actions>((set, get) => ({
   bibleLoading: false,
 
   setlist: normalizeSetlist(local.get<unknown[]>("setlist", [])),
+  insertBefore: null,
   activeUid: null,
   hymnId: null,
   hymnUid: null,
@@ -277,6 +308,10 @@ export const useApp = create<State & Actions>((set, get) => ({
       });
       return;
     }
+
+    void pruneFiles(
+      new Set(get().setlist.flatMap((item) => (item.type === "video" && item.file ? [item.file.id] : []))),
+    );
 
     // A Bíblia é um recurso à parte: sem ela a busca de passagens some, mas o
     // hinário continua funcionando normalmente.
@@ -348,7 +383,7 @@ export const useApp = create<State & Actions>((set, get) => ({
     const next = hymnItems[Math.min(Math.max(current + delta, 0), hymnItems.length - 1)];
     if (!next || next.uid === activeUid) return;
     if (next.type === "video") {
-      get().commitLink({ videoId: next.videoId, title: next.title }, next.uid);
+      get().commitLink(linkOf(next), next.uid);
       return;
     }
     get().openHymn(next.hymnId, next.uid);
@@ -377,7 +412,7 @@ export const useApp = create<State & Actions>((set, get) => ({
   async playLink(link, itemUid = null) {
     get().commitLink(link, itemUid);
     if (!get().displayOpen) await get().openDisplay();
-    set({ playing: true });
+    if (isPlayable(link)) set({ playing: true });
   },
 
   closeLink() {
@@ -385,9 +420,7 @@ export const useApp = create<State & Actions>((set, get) => ({
   },
 
   addVideoToSetlist(link) {
-    const setlist: SetlistItem[] = [...get().setlist, { uid: uid(), type: "video", ...link }];
-    local.set("setlist", setlist);
-    set({ setlist });
+    set(insertItems(get(), [{ uid: uid(), type: "video", ...link }]));
   },
 
   openPassage(ref, itemUid = null) {
@@ -484,7 +517,7 @@ export const useApp = create<State & Actions>((set, get) => ({
 
   async resumeLink() {
     if (!get().displayOpen) await get().openDisplay();
-    set({ playing: true, blank: false });
+    set({ playing: isPlayable(get().liveLink), blank: false });
   },
 
   seekTo(time) {
@@ -541,24 +574,28 @@ export const useApp = create<State & Actions>((set, get) => ({
     set({ videos, playing: hymnId === get().liveHymnId ? false : get().playing });
   },
 
-  addToSetlist(id) {
-    const setlist: SetlistItem[] = [...get().setlist, { uid: uid(), type: "hymn", hymnId: id }];
+  setInsertBefore(itemUid) {
+    set({ insertBefore: itemUid });
+  },
+
+  updateSetlistItem(updated) {
+    const setlist = get().setlist.map((item) => (item.uid === updated.uid ? updated : item));
     local.set("setlist", setlist);
     set({ setlist });
   },
 
+  addToSetlist(id) {
+    set(insertItems(get(), [{ uid: uid(), type: "hymn", hymnId: id }]));
+  },
+
   addPassageToSetlist(ref) {
-    const setlist: SetlistItem[] = [...get().setlist, { uid: uid(), type: "passage", ...ref }];
-    local.set("setlist", setlist);
-    set({ setlist });
+    set(insertItems(get(), [{ uid: uid(), type: "passage", ...ref }]));
   },
 
   addLabelToSetlist(text) {
     const trimmed = text.trim();
     if (!trimmed) return;
-    const setlist: SetlistItem[] = [...get().setlist, { uid: uid(), type: "label", text: trimmed }];
-    local.set("setlist", setlist);
-    set({ setlist });
+    set(insertItems(get(), [{ uid: uid(), type: "label", text: trimmed }]));
   },
 
   renameSetlistLabel(itemUid, text) {
@@ -574,14 +611,15 @@ export const useApp = create<State & Actions>((set, get) => ({
   /** Acrescenta as etapas do modelo (culto de sábado, escola sabatina, ...) ao roteiro atual. */
   loadSetlistTemplate(template) {
     const items: SetlistItem[] = template.items.map((text) => ({ uid: uid(), type: "label", text }));
-    const setlist = [...get().setlist, ...items];
-    local.set("setlist", setlist);
-    set({ setlist });
+    set(insertItems(get(), items));
   },
 
   removeFromSetlist(itemUid) {
+    const index = get().setlist.findIndex((item) => item.uid === itemUid);
     const setlist = get().setlist.filter((item) => item.uid !== itemUid);
     local.set("setlist", setlist);
+    // O ponto de inserção fica no mesmo lugar: passa para o item que veio ocupar a posição.
+    if (get().insertBefore === itemUid) set({ insertBefore: setlist[index]?.uid ?? null });
     set({ setlist, activeUid: get().activeUid === itemUid ? null : get().activeUid });
   },
 
@@ -592,7 +630,7 @@ export const useApp = create<State & Actions>((set, get) => ({
 
   clearSetlist() {
     local.set("setlist", []);
-    set({ setlist: [], activeUid: null });
+    set({ setlist: [], activeUid: null, insertBefore: null });
   },
 
   setPlayer(state) {

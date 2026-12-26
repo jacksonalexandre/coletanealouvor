@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createChannel } from "@/lib/channel";
 import { formatClock, formatRemaining, useNow } from "@/lib/countdown";
 import { randomIndex } from "@/lib/draw";
+import { useFileUrl } from "@/lib/files";
 import { shortcutFor } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { emptyLive } from "@/lib/useLive";
@@ -53,7 +54,10 @@ let apiPromise: Promise<YTNamespace> | null = null;
  * Posição e duração do vídeo. O objeto do player existe antes do onReady, mas
  * os métodos só aparecem quando o iframe termina de carregar.
  */
-function playerTime(player: YTPlayer | null) {
+function playerTime(player: YTPlayer | null, media: HTMLMediaElement | null) {
+  if (media) {
+    return { currentTime: media.currentTime, duration: Number.isFinite(media.duration) ? media.duration : 0 };
+  }
   if (typeof player?.getCurrentTime !== "function") return { currentTime: 0, duration: 0 };
   return { currentTime: player.getCurrentTime() || 0, duration: player.getDuration() || 0 };
 }
@@ -96,7 +100,7 @@ const erros: Record<number, string> = {
 };
 
 /**
- * Janela de projeção: só o vídeo do hino, sem nenhum controle visível.
+ * Janela de projeção: só o vídeo do hino (ou arquivo do computador), sem nenhum controle visível.
  *
  * `embedded`: a mesma projeção dentro da tela de controle (celular), sem abrir
  * outra janela. O canal é o mesmo — BroadcastChannel entrega mensagens entre
@@ -111,6 +115,8 @@ export default function Display({ embedded = false }: { embedded?: boolean }) {
   const [ready, setReady] = useState(false);
 
   const playerRef = useRef<YTPlayer | null>(null);
+  /** <video>/<audio> do arquivo do computador, enquanto ele está em cartaz. */
+  const mediaRef = useRef<HTMLMediaElement | null>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const channelRef = useRef<ReturnType<typeof createChannel> | null>(null);
   const liveRef = useRef(live);
@@ -123,12 +129,12 @@ export default function Display({ embedded = false }: { embedded?: boolean }) {
   const report = useCallback((patch: Partial<PlayerState> = {}) => {
     const player = playerRef.current;
     const state: PlayerState = {
-      ready: !!player,
+      ready: !!player || !!mediaRef.current,
       activated: activatedRef.current,
       playing: stateRef.current.playing,
       buffering: stateRef.current.buffering,
       ended: stateRef.current.ended,
-      ...playerTime(player),
+      ...playerTime(liveRef.current.file ? null : player, mediaRef.current),
       error: null,
       updatedAt: Date.now(),
       ...patch,
@@ -183,6 +189,8 @@ export default function Display({ embedded = false }: { embedded?: boolean }) {
               report({ ready: true });
             },
             onStateChange: (event) => {
+              // Com arquivo em cartaz quem manda é o <video>; isto é só o YouTube parando.
+              if (liveRef.current.file) return;
               // O módulo de legenda só carrega quando o vídeo começa: desliga aí.
               if (event.data === YT.PlayerState.PLAYING) hideCaptions(playerRef.current);
               stateRef.current = {
@@ -193,6 +201,7 @@ export default function Display({ embedded = false }: { embedded?: boolean }) {
               report();
             },
             onError: (event) => {
+              if (liveRef.current.file) return;
               const message = erros[event.data] ?? `Erro ${event.data} no player.`;
               setError(message);
               report({ error: message });
@@ -233,23 +242,76 @@ export default function Display({ embedded = false }: { embedded?: boolean }) {
     if (!live.playing) player.pauseVideo();
   }, [live.videoId, live.playing, ready]);
 
+  // Arquivo do computador.
+  const file = live.file;
+  const fileId = file?.id ?? null;
+  const { url: fileUrl, error: missingFile } = useFileUrl(fileId);
+  const [brokenFile, setBrokenFile] = useState<string | null>(null);
+  const fileError = file
+    ? (missingFile ??
+      (brokenFile === fileId
+        ? "O navegador não conseguiu abrir este arquivo. Prefira MP4 (H.264), MP3, JPG ou PNG."
+        : null))
+    : null;
+
+  useEffect(() => {
+    if (!fileId) return;
+    stateRef.current = { playing: false, buffering: false, ended: false };
+    setBrokenFile(null);
+  }, [fileId]);
+
+  useEffect(() => {
+    if (fileError) report({ error: fileError });
+  }, [fileError, report]);
+
+  useEffect(() => {
+    const media = mediaRef.current;
+    if (!media || !fileUrl) return;
+    // Recusa do navegador (sem gesto) ou troca de arquivo no meio: o operador toca de novo.
+    if (live.playing && activated) void media.play().catch(() => undefined);
+    else media.pause();
+  }, [live.playing, activated, fileUrl]);
+
+  useEffect(() => {
+    if (mediaRef.current) mediaRef.current.volume = live.volume;
+  }, [live.volume, fileUrl]);
+
+  /** Estado do <video>/<audio>, no mesmo formato que o player do YouTube relata. */
+  const mediaState = (patch: Partial<typeof stateRef.current>) => {
+    stateRef.current = { ...stateRef.current, ...patch };
+    report();
+  };
+  const mediaProps = {
+    src: fileUrl ?? undefined,
+    controls: embedded,
+    onLoadedMetadata: () => report(),
+    onPlaying: () => mediaState({ playing: true, buffering: false, ended: false }),
+    onWaiting: () => mediaState({ buffering: true }),
+    onPause: () => mediaState({ playing: false, buffering: false }),
+    onEnded: () => mediaState({ playing: false, buffering: false, ended: true }),
+    onError: () => setBrokenFile(fileId),
+  };
+
   // Volume e busca na linha do tempo.
   useEffect(() => {
     if (ready) playerRef.current?.setVolume(Math.round(live.volume * 100));
   }, [live.volume, ready]);
 
   useEffect(() => {
-    if (!ready || !live.seek) return;
-    playerRef.current?.seekTo(live.seek.time, true);
+    if (!live.seek) return;
+    if (mediaRef.current) mediaRef.current.currentTime = live.seek.time;
+    else if (ready) playerRef.current?.seekTo(live.seek.time, true);
+    else return;
     // Pausado não há relatório periódico: avisa a nova posição ao controle.
     const timer = window.setTimeout(() => report(), 150);
     return () => clearTimeout(timer);
-  }, [live.seek, ready, report]);
+    // Pelo nonce: o canal recria o objeto a cada mensagem, e mexer no volume não pode repetir a busca.
+  }, [live.seek?.nonce, ready, report]);
 
   // Relatório periódico de posição enquanto toca.
   useEffect(() => {
     const timer = window.setInterval(() => {
-      if (playerRef.current && stateRef.current.playing) report();
+      if ((playerRef.current || mediaRef.current) && stateRef.current.playing) report();
     }, 500);
     return () => clearInterval(timer);
   }, [report]);
@@ -315,7 +377,7 @@ export default function Display({ embedded = false }: { embedded?: boolean }) {
     };
   }, [embedded]);
 
-  const covered = live.blank || (!live.videoId && !live.passage && !live.draw && !live.countdown);
+  const covered = live.blank || (!live.videoId && !file && !live.passage && !live.draw && !live.countdown);
   const background = live.appearance.displayBackground;
   const text = live.appearance.displayText;
 
@@ -343,6 +405,31 @@ export default function Display({ embedded = false }: { embedded?: boolean }) {
       >
         <div ref={mountRef} className="size-full" />
       </div>
+
+      {file && fileUrl && (
+        <div className="absolute inset-0 flex items-center justify-center" style={{ background }}>
+          {file.kind === "image" && (
+            <img src={fileUrl} alt="" className="size-full object-contain" onError={() => setBrokenFile(fileId)} />
+          )}
+          {file.kind === "video" && (
+            <video
+              key={file.id}
+              ref={(element) => void (mediaRef.current = element)}
+              className={cn("size-full object-contain", !embedded && "pointer-events-none")}
+              playsInline
+              {...mediaProps}
+            />
+          )}
+          {file.kind === "audio" && (
+            <div className="flex w-full flex-col items-center gap-[5cqh] px-[5cqw] text-center">
+              <p className="max-w-full text-[min(10cqh,6cqw)] font-semibold break-words" style={{ color: text }}>
+                {live.title}
+              </p>
+              <audio key={file.id} ref={(element) => void (mediaRef.current = element)} {...mediaProps} />
+            </div>
+          )}
+        </div>
+      )}
 
       {live.passage && !live.blank && (
         <div
@@ -394,8 +481,8 @@ export default function Display({ embedded = false }: { embedded?: boolean }) {
         style={{ background }}
       />
 
-      {/* Passagem, sorteio e cronômetro não têm som: mostram direto, sem pedir o clique de ativação. */}
-      {!activated && !live.passage && !live.draw && !live.countdown && (
+      {/* Passagem, imagem, sorteio e cronômetro não têm som: mostram direto, sem pedir o clique de ativação. */}
+      {!activated && file?.kind !== "image" && !live.passage && !live.draw && !live.countdown && (
         <button
           onClick={() => activate()}
           className="absolute inset-0 flex flex-col items-center justify-center gap-3"
@@ -408,8 +495,9 @@ export default function Display({ embedded = false }: { embedded?: boolean }) {
         </button>
       )}
 
-      {activated && error && (
-        <div className="absolute inset-x-0 bottom-8 text-center text-sm text-amber-400">{error}</div>
+      {/* Erro do YouTube (ex: sem internet) não interessa com um arquivo em cartaz. */}
+      {(fileError ?? (activated && !file && error)) && (
+        <div className="absolute inset-x-0 bottom-8 text-center text-sm text-amber-400">{fileError ?? error}</div>
       )}
 
       {activated && !error && live.updatedAt === 0 && (

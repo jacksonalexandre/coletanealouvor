@@ -64,10 +64,14 @@ export type SetlistItem =
       uid: string;
       type: "hymn";
       hymnId: number;
+      /** Título escolhido pelo operador; sem ele, vale o do hino. */
+      title?: string;
     }
   | ({
       uid: string;
       type: "passage";
+      /** Título escolhido pelo operador; sem ele, vale a referência. */
+      title?: string;
     } & PassageRef)
   | {
       uid: string;
@@ -79,10 +83,17 @@ export type SetlistItem =
       type: "video";
     } & LiveLink);
 
-/** Vídeo avulso do YouTube (fora do hinário), colado pelo operador. */
-export type LiveLink = {
-  videoId: string;
-  title: string;
+/** Mídia avulsa (fora do hinário): vídeo do YouTube ou arquivo do computador. */
+export type LiveLink = { title: string } & (
+  | { videoId: string; file?: undefined }
+  | { file: LocalFile; videoId?: undefined }
+);
+
+/** Arquivo do computador; o conteúdo fica em IndexedDB (lib/files), aqui só a referência. */
+export type LocalFile = {
+  id: string;
+  name: string;
+  kind: "video" | "audio" | "image";
 };
 
 /** Modelo pronto de programação (culto de sábado, escola sabatina) para montar o roteiro. */
@@ -95,6 +106,8 @@ export type SetlistTemplate = {
 /** O que o controle manda para a janela de projeção. */
 export type LiveState = {
   videoId: string | null;
+  /** Arquivo do computador em cartaz; excludente com o vídeo do YouTube. */
+  file: LocalFile | null;
   title: string;
   /** Tela preta por cima do vídeo, sem parar a reprodução. */
   blank: boolean;

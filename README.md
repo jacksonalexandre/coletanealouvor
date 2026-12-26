@@ -64,6 +64,17 @@ A detecção é automática (tela de toque, sem mouse) e pode ser trocada em **C
 
 As teclas seguem o padrão do YouTube e funcionam nas duas janelas. Para trocar de hino, use `N`/`P` ou o passador de slides (`PageDown`/`PageUp`).
 
+## Montar e editar a programação
+
+- **Escolher onde entra**: por padrão os itens novos vão para o final. Em **Adicionar: no final / antes de…**, ou no botão de inserir (à esquerda do lápis) de cada linha, escolha o ponto; uma linha "Novos itens entram aqui" marca o lugar. Vale para tudo que adiciona: o `+` dos hinos e da Bíblia, etapas, links, arquivos e os modelos. O `×` da linha volta para o final.
+- **Editar um item** (lápis na linha): o **título** é só o que aparece na programação; **o que abre** é escolhido à parte — o hino/passagem original, um link do YouTube, um arquivo do computador ou nada. Assim "Louvor especial" pode abrir qualquer vídeo. Editar não mexe no que já está no ar.
+
+## Arquivos do computador
+
+O ícone de **pasta** na programação, ou **Arquivo do computador** no ícone de link do topo e na edição de um item, abre vídeo, áudio ou imagem. Arquivos tocam sem internet e com os mesmos controles; imagem só aparece na tela, sem precisar de Tocar. O navegador precisa conseguir ler o formato: prefira MP4 (H.264), MP3, JPG e PNG — AVI, WMV, PDF e PowerPoint não abrem.
+
+O navegador não consegue reabrir um caminho do disco, então o app guarda uma **cópia** em IndexedDB. A programação acompanha a conta, mas os arquivos ficam **só neste aparelho**: em outro, o item aparece com um aviso e basta editar e escolher o arquivo de novo. A cópia é apagada na abertura do app quando nenhum item da programação usa mais o arquivo (com folga de um dia).
+
 ## Link avulso do YouTube
 
 Para um vídeo fora do hinário (abertura, clipe, vinheta), use o ícone de **link** no topo: cole o link (normal, `youtu.be`, `/shorts/`, `/live/`…) e escolha **Projetar agora** — vai para a projeção e já toca — ou **Na programação**. O título vem do YouTube quando possível; dá para digitar outro.

@@ -150,6 +150,8 @@ function useFollowLive(enabled: boolean, show: () => void) {
     return useApp.subscribe((state, previous) => {
       const started =
         (state.playing && !previous.playing) ||
+        // Imagem não "toca", mas também entrou no ar.
+        (state.liveLink?.file?.kind === "image" && state.liveLink !== previous.liveLink) ||
         (state.passage !== null && state.passage !== previous.passage && !previous.passage) ||
         (state.draw !== null && state.draw !== previous.draw) ||
         (state.countdown !== null && state.countdown !== previous.countdown);

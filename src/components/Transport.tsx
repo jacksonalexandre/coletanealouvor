@@ -5,12 +5,14 @@ import {
   EyeOff,
   Loader2,
   MonitorPlay,
+  Music,
   Pause,
   Play,
   Volume2,
   X,
 } from "lucide-react";
 import { HymnMeta } from "@/components/HymnMeta";
+import { FilePreview } from "@/components/MediaFields";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { VideoLink } from "@/components/VideoLink";
@@ -61,7 +63,8 @@ export function Transport() {
     return (
       <div className="flex h-full min-h-0 flex-col gap-3 p-3">
         <div>
-          <span className="text-xs font-semibold tracking-wider text-ink-400 uppercase">No ar · link</span>
+          <span className="text-xs font-semibold tracking-wider text-ink-400 uppercase">No ar · {liveLink.file ? "arquivo" : "link"}
+          </span>
           {!inlinePlayer && (
             <div
               className={cn(
@@ -71,6 +74,14 @@ export function Transport() {
             >
               {blank ? (
                 <div className="flex size-full items-center justify-center text-xs text-ink-600">Tela apagada</div>
+              ) : liveLink.file ? (
+                liveLink.file.kind === "audio" ? (
+                  <div className="flex size-full items-center justify-center text-ink-400">
+                    <Music className="size-8" />
+                  </div>
+                ) : (
+                  <FilePreview file={liveLink.file} />
+                )
               ) : (
                 <img src={thumbnailUrl(liveLink.videoId)} alt="" className="size-full object-cover" />
               )}
@@ -80,11 +91,11 @@ export function Transport() {
           <Status displayOpen={displayOpen} activated={player.activated} error={player.error} inline={inlinePlayer} />
           <Button variant="ghost" size="sm" className="mt-2" onClick={closeLink}>
             <X className="size-4" />
-            Encerrar vídeo
+            {liveLink.file ? "Encerrar" : "Encerrar vídeo"}
           </Button>
         </div>
 
-        <PlaybackControls canPlay />
+        <PlaybackControls canPlay={liveLink.file?.kind !== "image"} />
       </div>
     );
   }

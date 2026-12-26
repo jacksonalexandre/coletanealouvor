@@ -1,13 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link2, ListPlus, Loader2, Play } from "lucide-react";
+import { InsertPosition } from "@/components/InsertPosition";
+import { FileField, LinkField, Segmented, useVideoTitle } from "@/components/MediaFields";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { fileTitle } from "@/lib/files";
 import { cn } from "@/lib/utils";
-import { DEFAULT_VIDEO_TITLE, fetchVideoTitle, parseVideoId, thumbnailUrl } from "@/lib/youtube";
+import { DEFAULT_VIDEO_TITLE, parseVideoId } from "@/lib/youtube";
 import { useApp } from "@/store/useApp";
+import type { LiveLink, LocalFile } from "@/lib/types";
 
-/** Ícone de link no topo: cola um link do YouTube e projeta na hora ou guarda na programação. */
+/** Ícone de link no topo: abre um link do YouTube ou um arquivo, na hora ou pela programação. */
 export function LinkPlayer() {
   const liveLink = useApp((state) => state.liveLink);
   const [open, setOpen] = useState(false);
@@ -15,11 +19,14 @@ export function LinkPlayer() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant={liveLink ? "secondary" : "ghost"} size="icon" title="Link do YouTube">
+        <Button variant={liveLink ? "secondary" : "ghost"} size="icon" title="Link do YouTube ou arquivo">
           <Link2 className={cn("size-4", liveLink && "text-brand-400")} />
         </Button>
       </DialogTrigger>
-      <DialogContent title="Link do YouTube" description="Qualquer vídeo, fora do hinário: projeta na hora ou entra na programação.">
+      <DialogContent
+        title="Link ou arquivo"
+        description="Qualquer mídia fora do hinário: projeta na hora ou entra na programação."
+      >
         <LinkForm onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
@@ -29,98 +36,71 @@ export function LinkPlayer() {
 function LinkForm({ onDone }: { onDone: () => void }) {
   const playLink = useApp((state) => state.playLink);
   const addVideoToSetlist = useApp((state) => state.addVideoToSetlist);
+  const [source, setSource] = useState<"link" | "file">("link");
   const [url, setUrl] = useState("");
+  const [file, setFile] = useState<LocalFile | null>(null);
   const [title, setTitle] = useState("");
-  // O título automático só preenche se o operador não digitou um.
-  const [titleEdited, setTitleEdited] = useState(false);
-  const [loadingTitle, setLoadingTitle] = useState(false);
 
   const videoId = parseVideoId(url);
-  const invalid = url.trim() !== "" && !videoId;
+  const { title: videoTitle, loading } = useVideoTitle(source === "link" ? videoId : null);
+  // O título automático aparece como sugestão; o digitado sempre ganha.
+  const fallback = source === "file" && file ? fileTitle(file.name) : (videoTitle ?? DEFAULT_VIDEO_TITLE);
+  const finalTitle = title.trim() || fallback;
 
-  useEffect(() => {
-    if (!videoId || titleEdited) return;
-    let cancelled = false;
-    setLoadingTitle(true);
-    void fetchVideoTitle(videoId).then((found) => {
-      if (cancelled) return;
-      setLoadingTitle(false);
-      if (found) setTitle(found);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [videoId, titleEdited]);
+  let link: LiveLink | null = null;
+  if (source === "link" && videoId) link = { videoId, title: finalTitle };
+  if (source === "file" && file) link = { file, title: finalTitle };
 
-  const link = () => ({ videoId: videoId!, title: title.trim() || DEFAULT_VIDEO_TITLE });
+  const project = () => {
+    if (!link) return;
+    void playLink(link);
+    onDone();
+  };
 
   return (
     <div className="space-y-4">
-      <div>
-        <label className="mb-1 block text-xs text-ink-400" htmlFor="link-url">
-          Link do vídeo
-        </label>
-        <Input
-          id="link-url"
-          autoFocus
-          value={url}
-          onChange={(event) => {
-            setUrl(event.target.value);
-            if (!titleEdited) setTitle("");
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && videoId) {
-              void playLink(link());
-              onDone();
-            }
-          }}
-          placeholder="https://www.youtube.com/watch?v=… ou youtu.be/…"
-        />
-        {invalid && <p className="mt-1 text-xs text-amber-400">Não reconheci um vídeo do YouTube nesse link.</p>}
-      </div>
+      <Segmented
+        options={[
+          { id: "link", label: "Link do YouTube" },
+          { id: "file", label: "Arquivo do computador" },
+        ]}
+        value={source}
+        onChange={setSource}
+      />
+
+      {source === "link" ? (
+        <LinkField url={url} onChange={setUrl} onEnter={project} autoFocus />
+      ) : (
+        <FileField file={file} onChange={setFile} />
+      )}
 
       <div>
         <label className="mb-1 flex items-center gap-2 text-xs text-ink-400" htmlFor="link-title">
           Título (opcional)
-          {loadingTitle && <Loader2 className="size-3 animate-spin" />}
+          {loading && <Loader2 className="size-3 animate-spin" />}
         </label>
         <Input
           id="link-title"
           value={title}
-          onChange={(event) => {
-            setTitle(event.target.value);
-            setTitleEdited(event.target.value.trim() !== "");
-          }}
-          placeholder={DEFAULT_VIDEO_TITLE}
+          onChange={(event) => setTitle(event.target.value)}
+          placeholder={source === "file" && !file ? "Nome do arquivo" : fallback}
         />
       </div>
 
-      {videoId && (
-        <img
-          src={thumbnailUrl(videoId)}
-          alt=""
-          className="aspect-video w-full rounded-lg border border-ink-700 bg-black object-cover"
-        />
-      )}
+      <InsertPosition />
 
       <div className="flex gap-2">
-        <Button
-          className="flex-1"
-          disabled={!videoId}
-          onClick={() => {
-            void playLink(link());
-            onDone();
-          }}
-        >
+        <Button className="flex-1" disabled={!link} onClick={project}>
           <Play className="size-4" />
           Projetar agora
         </Button>
         <Button
           variant="secondary"
           className="flex-1"
-          disabled={!videoId}
+          disabled={!link}
           onClick={() => {
-            addVideoToSetlist(link());
+            if (!link) return;
+            addVideoToSetlist(link);
             onDone();
           }}
         >

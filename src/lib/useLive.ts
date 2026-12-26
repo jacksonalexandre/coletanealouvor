@@ -9,6 +9,7 @@ import type { LiveState } from "@/lib/types";
 
 export const emptyLive: LiveState = {
   videoId: null,
+  file: null,
   title: "",
   blank: false,
   playing: false,
@@ -29,7 +30,8 @@ export function useControlLink() {
   const hymnVideoId = useApp((state) => state.videoOf(state.liveHymnId));
   // Vídeo avulso (link colado) tem prioridade: os dois nunca estão no ar juntos.
   const liveLink = useApp((state) => state.liveLink);
-  const videoId = liveLink?.videoId ?? hymnVideoId;
+  const videoId = liveLink ? (liveLink.videoId ?? null) : hymnVideoId;
+  const file = liveLink?.file ?? null;
   const blank = useApp((state) => state.blank);
   const playing = useApp((state) => state.playing);
   const volume = useApp((state) => state.volume);
@@ -57,6 +59,7 @@ export function useControlLink() {
   const state = useMemo<LiveState>(
     () => ({
       videoId,
+      file,
       title: liveLink
         ? liveLink.title
         : hymn
@@ -75,7 +78,7 @@ export function useControlLink() {
       countdown,
       updatedAt: Date.now(),
     }),
-    [videoId, liveLink, hymn, blank, playing, volume, seek, passageLive, passageStyle, appearance, draw, countdown],
+    [videoId, file, liveLink, hymn, blank, playing, volume, seek, passageLive, passageStyle, appearance, draw, countdown],
   );
 
   const stateRef = useRef(state);
