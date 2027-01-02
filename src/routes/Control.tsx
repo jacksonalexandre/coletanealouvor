@@ -48,7 +48,8 @@ export default function Control() {
 
       {/* Desktop: colunas lado a lado, na ordem e largura escolhidas. Mobile: uma aba por vez. */}
       <main
-        className="grid min-h-0 flex-1 lg:grid-cols-(--columns)"
+        // minmax(0,1fr): sem isso um título longo alarga a coluna além da tela do celular.
+        className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-(--columns)"
         style={{ "--columns": gridColumns(panels) } as React.CSSProperties}
       >
         {panels.map((panel, index) => {
@@ -60,7 +61,7 @@ export default function Control() {
               <section
                 key={panel.id}
                 className={cn(
-                  "min-h-0 flex-col border-ink-800",
+                  "min-h-0 min-w-0 flex-col border-ink-800",
                   !last && "lg:border-r",
                   active ? "flex" : "hidden lg:flex",
                 )}
@@ -75,7 +76,7 @@ export default function Control() {
           return (
             <section
               key={panel.id}
-              className={cn("min-h-0 border-ink-800", !last && "lg:border-r", active ? "block" : "hidden lg:block")}
+              className={cn("min-h-0 min-w-0 border-ink-800", !last && "lg:border-r", active ? "block" : "hidden lg:block")}
             >
               {panel.id === "hinos" && <HymnSearch />}
               {/* A ordem dos livros é lida ao montar: remonta quando chegam preferências da conta. */}
@@ -86,7 +87,7 @@ export default function Control() {
         })}
       </main>
 
-      <nav className="flex border-t border-ink-800 bg-ink-900 lg:hidden">
+      <nav className="flex border-t border-ink-800 bg-ink-900 pb-[env(safe-area-inset-bottom)] lg:hidden">
         {panels.map((panel) => {
           const { label, icon: Icon } = PANEL_META[panel.id];
           return (
@@ -119,7 +120,7 @@ function TabButton({
     <button
       onClick={onClick}
       className={cn(
-        "flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px]",
+        "flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[11px] whitespace-nowrap",
         active ? "text-brand-400" : "text-ink-400",
       )}
     >

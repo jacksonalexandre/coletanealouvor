@@ -50,7 +50,7 @@ export function LayoutSettings() {
       >
         {/* Prévia: as colunas como vão ficar no computador. */}
         <div
-          className="mb-4 grid h-16 gap-1 rounded-lg border border-ink-700 bg-ink-950 p-1"
+          className="mb-4 hidden h-16 gap-1 rounded-lg border border-ink-700 bg-ink-950 p-1 lg:grid"
           style={{ gridTemplateColumns: gridColumns(visible) }}
         >
           {visible.map((panel) => {
@@ -135,7 +135,7 @@ export function LayoutSettings() {
           })}
         </ul>
 
-        <p className="mt-3 text-xs text-ink-400">
+        <p className="mt-3 hidden text-xs text-ink-400 lg:block">
           Colunas largas dividem o espaço que sobra; estreita e média têm tamanho fixo.
         </p>
 

@@ -139,7 +139,7 @@ export function HymnSearch() {
                     {hymn.detail && <span className="ml-1.5 text-xs text-ink-400">{hymn.detail}</span>}
                   </span>
                   {showSigla && (
-                    <span className="shrink-0 rounded border border-ink-700 px-1 text-[10px] text-ink-400">
+                    <span className="max-w-20 shrink-0 truncate rounded border border-ink-700 px-1 text-[10px] text-ink-400 sm:max-w-none">
                       {siglas.get(hymn.collection) ?? hymn.collection}
                     </span>
                   )}
@@ -155,7 +155,7 @@ export function HymnSearch() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                  className="h-8 w-8 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
                   title="Adicionar ao roteiro"
                   onClick={() => addToSetlist(hymn.id)}
                 >

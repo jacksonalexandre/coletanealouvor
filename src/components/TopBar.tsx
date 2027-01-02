@@ -40,10 +40,11 @@ export function TopBar() {
   };
 
   return (
-    <header className="flex flex-wrap items-center gap-2 border-b border-ink-800 bg-ink-900 px-3 py-2">
+    <header className="flex flex-wrap items-center gap-0.5 border-b border-ink-800 bg-ink-900 px-3 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 sm:gap-2">
       <h1 className="mr-auto flex items-center gap-2 text-sm font-semibold text-ink-200">
         <img src={logoUrl} alt="" className="size-7" />
-        <span>
+        {/* No celular fica só o logo, para os botões caberem em uma linha. */}
+        <span className="sr-only sm:not-sr-only">
           Coletânea <span className="text-brand-400">de Louvor</span>
         </span>
       </h1>

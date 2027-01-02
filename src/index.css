@@ -38,6 +38,17 @@ body {
   overscroll-behavior: none;
 }
 
+/* A página nunca rola (só as listas por dentro): nada pode alargar a tela no celular. */
+html {
+  overflow-x: hidden;
+}
+
+/* Com um diálogo aberto, o Radix soma ao body a largura da barra de rolagem.
+   Aqui não há barra, e no celular essa conta espremia o app inteiro. */
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+}
+
 /* Listas longas do acervo: o navegador pula a pintura do que está fora da tela. */
 .list-item-lazy {
   content-visibility: auto;

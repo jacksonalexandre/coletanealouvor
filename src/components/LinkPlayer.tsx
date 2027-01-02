@@ -89,14 +89,14 @@ function LinkForm({ onDone }: { onDone: () => void }) {
 
       <InsertPosition />
 
-      <div className="flex gap-2">
-        <Button className="flex-1" disabled={!link} onClick={project}>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button className="sm:flex-1" disabled={!link} onClick={project}>
           <Play className="size-4" />
           Projetar agora
         </Button>
         <Button
           variant="secondary"
-          className="flex-1"
+          className="sm:flex-1"
           disabled={!link}
           onClick={() => {
             if (!link) return;

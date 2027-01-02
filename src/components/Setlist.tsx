@@ -230,7 +230,7 @@ function Row({
       <button
         {...attributes}
         {...listeners}
-        className="cursor-grab px-1 text-ink-400 active:cursor-grabbing"
+        className="cursor-grab touch-none px-1 py-2 text-ink-400 active:cursor-grabbing"
         aria-label="Reordenar"
       >
         <GripVertical className="size-4" />

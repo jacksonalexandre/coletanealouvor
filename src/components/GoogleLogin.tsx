@@ -29,15 +29,22 @@ function SignInButton({ error }: { error: string | null }) {
     <Button
       variant="outline"
       size="sm"
-      title={error ?? undefined}
+      title={error ?? "Entrar com Google"}
       disabled={opening}
       onClick={() => {
         setOpening(true);
         void signIn().finally(() => setOpening(false));
       }}
     >
-      <LogIn className="size-4" />
-      {opening ? "Abrindo…" : error ? "Tentar login de novo" : "Entrar com Google"}
+      <LogIn className="hidden size-4 sm:block" />
+      {opening ? (
+        "Abrindo…"
+      ) : (
+        <>
+          <span className="sm:hidden">{error ? "Tentar" : "Entrar"}</span>
+          <span className="hidden sm:inline">{error ? "Tentar login de novo" : "Entrar com Google"}</span>
+        </>
+      )}
     </Button>
   );
 }
