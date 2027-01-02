@@ -13,6 +13,8 @@ export type Hymn = {
   collection: string;
   /** Complemento que distingue versões repetidas (ex: "PLAYBACK", "CD JOVEM"). */
   detail?: string;
+  /** Id do hino do HASD que este repete; some da lista "Todos", fica na própria coleção. */
+  duplicateOf?: number;
 };
 
 /** Origem dos hinos: o hinário (HASD) ou um canal do YouTube (ex: Menos Um). */

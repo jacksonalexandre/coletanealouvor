@@ -30,7 +30,9 @@ export function HymnSearch() {
   // Filtro salvo de uma coleção que não existe mais: mostra todas.
   const activeCollection = collections.some((c) => c.id === hymnCollection) ? hymnCollection : null;
   const hymns = useMemo(
-    () => (activeCollection ? allHymns.filter((hymn) => hymn.collection === activeCollection) : allHymns),
+    () =>
+      // Em "Todos", o repetido dá lugar ao do HASD; filtrando a coleção, ele aparece.
+      allHymns.filter((hymn) => (activeCollection ? hymn.collection === activeCollection : hymn.duplicateOf == null)),
     [allHymns, activeCollection],
   );
   const siglas = useMemo(() => new Map(collections.map((c) => [c.id, c.sigla])), [collections]);

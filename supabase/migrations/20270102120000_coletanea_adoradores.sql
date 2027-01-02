@@ -13,7 +13,7 @@ on conflict (id) do update
   set sigla = excluded.sigla, nome = excluded.nome, ordem = excluded.ordem,
       tipo = excluded.tipo, fonte_url = excluded.fonte_url;
 
--- Sem número: títulos iguais aos do hinário (ex: "Graça") são outras músicas.
+-- Sem número: título igual ao do hinário (ex: "Graça") não garante que seja o mesmo hino.
 insert into public.coletanea_hinos (colecao, chave, numero, titulo, detalhe, busca)
 select 'adoradores', v.video_id, null, v.titulo, 'Volume ' || v.volume,
        v.busca || ' adoradores ' || v.volume || ' volume ' || v.volume
