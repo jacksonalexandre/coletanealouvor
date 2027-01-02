@@ -1,5 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
 import { create } from "zustand";
+import { markLoginPopup } from "@/lib/loginPopup";
 import { startPreferenceSync, type SyncStatus } from "@/lib/preferenceSync";
 import { supabase } from "@/lib/supabase";
 
@@ -21,7 +22,8 @@ type AuthState = {
   syncError: string | null;
   /** Lê a sessão atual e passa a ouvir as mudanças; seguro chamar mais de uma vez. */
   initAuth: () => Promise<void>;
-  signIn: () => Promise<void>;
+  /** `popup`: em outra janela, sem recarregar esta (algo no ar). */
+  signIn: (popup?: boolean) => Promise<void>;
   signOut: () => Promise<void>;
   /** Liga a sincronização das preferências com a conta (só na tela de controle). */
   startSync: (onApplied: () => void) => void;
@@ -58,14 +60,32 @@ export const useAuth = create<AuthState>((set) => ({
     set({ user: userFromSession(data.session), ready: true, authError: error?.message ?? null });
   },
 
-  signIn: async () => {
+  signIn: async (popup = false) => {
     if (!supabase) return;
+    // Aberta já, ainda dentro do clique: depois do await o navegador bloquearia.
+    const loginWindow = popup ? window.open("about:blank", "coletanea-login", "popup,width=500,height=650") : null;
+    if (popup && !loginWindow) {
+      set({ authError: "O navegador bloqueou a janela de login. Libere pop-ups para este site." });
+      return;
+    }
     // Volta para a raiz do app (no GitHub Pages fica em /<repo>/).
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).href },
+      options: {
+        redirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).href,
+        skipBrowserRedirect: popup,
+      },
     });
-    if (error) set({ authError: error.message });
+    if (error) {
+      loginWindow?.close();
+      set({ authError: error.message });
+      return;
+    }
+    set({ authError: null });
+    if (loginWindow && data.url) {
+      markLoginPopup();
+      loginWindow.location.href = data.url;
+    }
   },
 
   signOut: async () => {

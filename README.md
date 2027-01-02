@@ -35,6 +35,8 @@ Não precisa abrir a projeção antes: apertar **Tocar** (ou duplo clique num hi
 
 Clicar (uma vez) num hino ou passagem só seleciona, pro painel mostrar o hino/editar o link do vídeo — não mexe no que já está na tela. Só entra no ar de verdade com **Tocar**, duplo clique, `N`/`P` (próximo/anterior) ou o botão **Projetar** da Bíblia; enquanto isso, o painel mostra "Selecionado" em vez de "No ar" e avisa o que continua em cartaz. Isso vale pra tudo: buscar outro hino, trocar a tradução da Bíblia, editar o link de um vídeo — nada disso derruba o que já está projetado.
 
+Quando o vídeo termina, a tela **apaga sozinha**; **Tocar**, o próximo hino ou **Apagar tela** acendem de novo. Dá para desligar em **Configurações gerais → Apagar a tela no fim**.
+
 A sincronia é local, por `BroadcastChannel` — sem servidor, sem latência. O controle publica o que quer (vídeo, tocar/pausar, volume, posição, tela apagada) e a projeção devolve o estado real do player.
 
 ### No celular: toca no próprio aparelho
@@ -194,7 +196,7 @@ O ícone de dados no topo abre o sorteio, em dois modos:
 
 ## Login com o Google
 
-O canto direito do topo tem o botão **Entrar com Google**. O login é feito pelo **Supabase Auth**, no projeto `coletanea-louvor`. Depois de entrar, aparece a foto da conta; clicando nela dá para ver nome/e-mail e **Sair**. O login é opcional: o app funciona igual sem ele.
+O canto direito do topo tem o botão **Entrar com Google**. O login é feito pelo **Supabase Auth**, no projeto `coletanea-louvor`. Depois de entrar, aparece a foto da conta; clicando nela dá para ver nome/e-mail e **Sair**. O login é opcional: o app funciona igual sem ele. Com algo no ar (ou a projeção aberta), o login abre em **outra janela**, que fecha sozinha: a tela de controle não recarrega e nada é cortado.
 
 O Google volta para a raiz do app (`BASE_URL`) e o `supabase-js` lê a sessão da URL e a guarda no navegador, renovando o token sozinho até o operador clicar em **Sair**.
 

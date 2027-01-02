@@ -22,6 +22,7 @@ export const SYNCED_KEYS = [
   "bibleBookOrder",
   "hymnCollection",
   "videos",
+  "blankOnEnd",
   "raffle",
   "countdownLabel",
   "countdownTime",

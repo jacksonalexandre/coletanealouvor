@@ -33,6 +33,8 @@ export function AppearanceSettings() {
   const setTheme = useApp((state) => state.setTheme);
   const inlinePlayer = useApp((state) => state.inlinePlayer);
   const setInlinePlayer = useApp((state) => state.setInlinePlayer);
+  const blankOnEnd = useApp((state) => state.blankOnEnd);
+  const setBlankOnEnd = useApp((state) => state.setBlankOnEnd);
 
   return (
     <Dialog>
@@ -50,6 +52,14 @@ export function AppearanceSettings() {
             </span>
           </span>
           <Switch checked={inlinePlayer} onCheckedChange={setInlinePlayer} />
+        </label>
+
+        <label className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-ink-700 bg-ink-800 p-3">
+          <span className="min-w-0">
+            <span className="block text-sm text-ink-200">Apagar a tela no fim</span>
+            <span className="block text-xs text-ink-400">Quando o hino, vídeo ou áudio termina, a projeção apaga sozinha.</span>
+          </span>
+          <Switch checked={blankOnEnd} onCheckedChange={setBlankOnEnd} />
         </label>
 
         <Section title="Tema">

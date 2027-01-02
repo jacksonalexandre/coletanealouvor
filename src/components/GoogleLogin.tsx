@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Cloud, CloudOff, Loader2, LogIn, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { signIn } from "@/lib/signIn";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/store/useAuth";
 
@@ -22,7 +23,6 @@ export function GoogleLogin() {
 }
 
 function SignInButton({ error }: { error: string | null }) {
-  const signIn = useAuth((state) => state.signIn);
   const [opening, setOpening] = useState(false);
 
   return (

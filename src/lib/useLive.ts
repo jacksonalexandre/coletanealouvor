@@ -27,7 +27,7 @@ export const emptyLive: LiveState = {
 export function useControlLink() {
   // O que está no ar é liveHymnId, não o que o operador tem selecionado/olhando agora.
   const hymn = useApp((state) => state.hymn(state.liveHymnId));
-  const hymnVideoId = useApp((state) => state.videoOf(state.liveHymnId));
+  const hymnVideoId = useApp((state) => state.liveVideoId);
   // Vídeo avulso (link colado) tem prioridade: os dois nunca estão no ar juntos.
   const liveLink = useApp((state) => state.liveLink);
   const videoId = liveLink ? (liveLink.videoId ?? null) : hymnVideoId;

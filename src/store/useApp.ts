@@ -74,6 +74,8 @@ type State = {
   hymnUid: string | null;
   /** Hino em cartaz na projeção agora; só muda com uma ação explícita (Tocar, duplo clique, próximo/anterior). */
   liveHymnId: number | null;
+  /** Vídeo do hino em cartaz, fixado ao entrar no ar: mudar o cadastro (ou entrar na conta) não troca o que toca. */
+  liveVideoId: string | null;
   /** Mídia avulsa (link colado ou arquivo) em cartaz; excludente com o hino e a passagem. */
   liveLink: LiveLink | null;
   /** Passagem em cartaz na projeção; excludente com o vídeo do hino. */
@@ -106,6 +108,8 @@ type State = {
    * de abrir outra janela. Padrão no celular/tablet, onde não há segunda tela.
    */
   inlinePlayer: boolean;
+  /** Apagar a tela sozinho quando o vídeo termina. */
+  blankOnEnd: boolean;
 };
 
 type Actions = {
@@ -176,6 +180,7 @@ type Actions = {
   closeDisplay: () => void;
   setScreenKey: (key: string | null) => void;
   setInlinePlayer: (inline: boolean) => void;
+  setBlankOnEnd: (blankOnEnd: boolean) => void;
   setHymnCollection: (collection: string | null) => void;
   /** Relê do navegador as preferências (ex: depois de chegarem da conta no login). */
   reloadPreferences: () => Promise<void>;
@@ -274,6 +279,7 @@ export const useApp = create<State & Actions>((set, get) => ({
   hymnId: null,
   hymnUid: null,
   liveHymnId: null,
+  liveVideoId: null,
   liveLink: null,
   passage: null,
   passageStyle: local.get("passageStyle", DEFAULT_PASSAGE_STYLE),
@@ -292,6 +298,7 @@ export const useApp = create<State & Actions>((set, get) => ({
   displayWindow: null,
   screenKey: local.get<string | null>("screenKey", null),
   inlinePlayer: local.get("inlinePlayer", isTouchDevice()),
+  blankOnEnd: local.get("blankOnEnd", true),
   preferencesVersion: 0,
 
   async boot() {
@@ -356,6 +363,7 @@ export const useApp = create<State & Actions>((set, get) => ({
     // Põe no ar o hino selecionado agora; começa parado, o operador decide quando toca.
     set({
       liveHymnId: get().hymnId,
+      liveVideoId: get().videoOf(get().hymnId),
       activeUid: get().hymnUid,
       liveLink: null,
       passage: null,
@@ -396,6 +404,7 @@ export const useApp = create<State & Actions>((set, get) => ({
     set({
       liveLink: link,
       liveHymnId: null,
+      liveVideoId: null,
       hymnId: null,
       hymnUid: null,
       activeUid: itemUid,
@@ -430,6 +439,7 @@ export const useApp = create<State & Actions>((set, get) => ({
       passage: clampPassage(get().bible, ref) ?? ref,
       activeUid: itemUid,
       liveHymnId: null,
+      liveVideoId: null,
       liveLink: null,
       draw: null,
       countdown: null,
@@ -571,7 +581,7 @@ export const useApp = create<State & Actions>((set, get) => ({
     local.set("videos", stored);
     // Só para a projeção se o hino editado for o que está no ar; mexer no link de
     // outro hino não pode interromper o que já está tocando.
-    set({ videos, playing: hymnId === get().liveHymnId ? false : get().playing });
+    set(hymnId === get().liveHymnId ? { videos, playing: false, liveVideoId: null } : { videos });
   },
 
   setInsertBefore(itemUid) {
@@ -634,8 +644,17 @@ export const useApp = create<State & Actions>((set, get) => ({
   },
 
   setPlayer(state) {
-    // O fim do vídeo volta o botão para "tocar", sem mexer na tela.
-    set({ player: state, playing: state.ended ? false : get().playing });
+    const { player, blankOnEnd, liveHymnId, liveLink, passage, draw, countdown } = get();
+    // Só na hora em que termina: relatórios seguintes não podem reapagar uma tela que o operador acendeu.
+    const justEnded = state.ended && !player.ended;
+    // Sorteio, cronômetro e passagem ficam por cima do vídeo: o fim dele não os apaga.
+    const videoOnScreen = (liveHymnId != null || !!liveLink) && !passage && !draw && !countdown;
+    set({
+      player: state,
+      // O fim do vídeo volta o botão para "tocar".
+      playing: state.ended ? false : get().playing,
+      ...(justEnded && videoOnScreen && blankOnEnd ? { blank: true } : {}),
+    });
   },
 
   setDisplayOpen(open) {
@@ -684,6 +703,7 @@ export const useApp = create<State & Actions>((set, get) => ({
       passageStyle: local.get("passageStyle", DEFAULT_PASSAGE_STYLE),
       setlist: normalizeSetlist(local.get<unknown[]>("setlist", [])),
       hymnCollection: local.get<string | null>("hymnCollection", null),
+      blankOnEnd: local.get("blankOnEnd", true),
       layout: normalizeLayout(local.get<unknown>("layout", DEFAULT_LAYOUT)),
       preferencesVersion: get().preferencesVersion + 1,
     });
@@ -699,6 +719,11 @@ export const useApp = create<State & Actions>((set, get) => ({
   setHymnCollection(collection) {
     local.set("hymnCollection", collection);
     set({ hymnCollection: collection });
+  },
+
+  setBlankOnEnd(blankOnEnd) {
+    local.set("blankOnEnd", blankOnEnd);
+    set({ blankOnEnd });
   },
 
   setInlinePlayer(inline) {

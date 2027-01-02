@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, Link2, Lock, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { signIn } from "@/lib/signIn";
 import { parseVideoId, watchUrl } from "@/lib/youtube";
 import { useApp } from "@/store/useApp";
 import { canEditHymns, useAuth } from "@/store/useAuth";
@@ -17,7 +18,6 @@ export function VideoLink({ hymnId, videoId }: Props) {
   const setVideo = useApp((state) => state.setVideo);
   const clearVideo = useApp((state) => state.clearVideo);
   const canEdit = useAuth(canEditHymns);
-  const signIn = useAuth((state) => state.signIn);
 
   const [input, setInput] = useState("");
   const [invalid, setInvalid] = useState(false);
