@@ -67,7 +67,7 @@ As teclas seguem o padrão do YouTube e funcionam nas duas janelas. Para trocar 
 ## Montar e editar a programação
 
 - **Escolher onde entra**: por padrão os itens novos vão para o final. Em **Adicionar: no final / antes de…**, ou no botão de inserir (à esquerda do lápis) de cada linha, escolha o ponto; uma linha "Novos itens entram aqui" marca o lugar. Vale para tudo que adiciona: o `+` dos hinos e da Bíblia, etapas, links, arquivos e os modelos. O `×` da linha volta para o final.
-- **Editar um item** (lápis na linha): o **título** é só o que aparece na programação; **o que abre** é escolhido à parte — o hino/passagem original, um link do YouTube, um arquivo do computador ou nada. Assim "Louvor especial" pode abrir qualquer vídeo. Editar não mexe no que já está no ar.
+- **Editar um item** (lápis na linha): o **título** é só o que aparece na programação; **o que abre** é escolhido à parte — um hino (buscado ali mesmo, por título ou número), a passagem original, um link do YouTube, um arquivo do computador ou nada. Assim "Louvor especial" pode abrir qualquer vídeo. Editar não mexe no que já está no ar.
 
 ## Arquivos do computador
 

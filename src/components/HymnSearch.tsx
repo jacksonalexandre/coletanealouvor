@@ -2,7 +2,8 @@ import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { ListPlus, Search as SearchIcon, Video, VideoOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn, normalize } from "@/lib/utils";
+import { searchHymns } from "@/lib/hymnSearch";
+import { cn } from "@/lib/utils";
 import { useApp } from "@/store/useApp";
 
 /** Busca do hinário: por título ou por número, em todas as coleções ou em uma só. */
@@ -39,32 +40,7 @@ export function HymnSearch() {
   // Com mais de uma coleção na lista, a sigla diferencia os hinos repetidos.
   const showSigla = collections.length > 1 && !activeCollection;
 
-  const results = useMemo(() => {
-    const query = normalize(deferred).trim();
-    if (!query) {
-      // Sem busca: ordem alfabética pelo título, o número é só um detalhe.
-      return [...hymns].sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
-    }
-
-    const number = /^\d+$/.test(query) ? Number(query) : null;
-    const parts = query.split(/\s+/);
-
-    return hymns
-      .filter((hymn) => {
-        if (number != null && hymn.number === number) return true;
-        return parts.every((part) => hymn.search.includes(part));
-      })
-      .sort((a, b) => {
-        // Número exato primeiro, depois quem começa com o termo buscado, depois alfabética.
-        if (number != null) {
-          const exact = (hymn: typeof a) => (hymn.number === number ? 0 : 1);
-          if (exact(a) !== exact(b)) return exact(a) - exact(b);
-        }
-        const starts = (hymn: typeof a) => (hymn.search.startsWith(query) ? 0 : 1);
-        if (starts(a) !== starts(b)) return starts(a) - starts(b);
-        return a.title.localeCompare(b.title, "pt-BR");
-      });
-  }, [hymns, deferred]);
+  const results = useMemo(() => searchHymns(hymns, deferred), [hymns, deferred]);
 
   const openFirst = () => {
     const first = results[0];

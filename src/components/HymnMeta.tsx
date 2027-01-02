@@ -13,7 +13,7 @@ export function HymnMeta({ hymn }: { hymn: Hymn }) {
   return (
     <>
       {showSigla && (
-        <span className="ml-2 rounded border border-ink-700 px-1 align-middle text-[10px] text-ink-400">
+        <span className="ml-2 inline-block max-w-full truncate rounded border border-ink-700 px-1 align-middle text-[10px] text-ink-400">
           {collection.sigla}
         </span>
       )}

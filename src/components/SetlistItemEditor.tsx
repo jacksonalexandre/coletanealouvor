@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { HymnField } from "@/components/HymnField";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -20,7 +21,7 @@ export function SetlistItemEditor({ item, onClose }: { item: SetlistItem | null;
   );
 }
 
-type Source = "none" | "original" | "link" | "file";
+type Source = "none" | "hymn" | "passage" | "link" | "file";
 
 function EditForm({ item, onDone }: { item: SetlistItem; onDone: () => void }) {
   const update = useApp((state) => state.updateSetlistItem);
@@ -31,8 +32,15 @@ function EditForm({ item, onDone }: { item: SetlistItem; onDone: () => void }) {
   const original = originalTitle(item, hymns, bible);
   const [title, setTitle] = useState(item.type === "label" ? item.text : (item.title ?? ""));
   const [source, setSource] = useState<Source>(
-    isOriginal ? "original" : item.type === "label" ? "none" : item.file ? "file" : "link",
+    item.type === "hymn" || item.type === "passage"
+      ? item.type
+      : item.type === "label"
+        ? "none"
+        : item.file
+          ? "file"
+          : "link",
   );
+  const [hymnId, setHymnId] = useState<number | null>(item.type === "hymn" ? item.hymnId : null);
   const [url, setUrl] = useState(item.type === "video" && item.videoId ? watchUrl(item.videoId) : "");
   const [file, setFile] = useState<LocalFile | null>(item.type === "video" ? (item.file ?? null) : null);
 
@@ -47,7 +55,9 @@ function EditForm({ item, onDone }: { item: SetlistItem; onDone: () => void }) {
         ? file
           ? fileTitle(file.name)
           : ""
-        : original;
+        : source === "hymn"
+          ? (hymns.find((hymn) => hymn.id === hymnId)?.title ?? original)
+          : original;
 
   const build = (): SetlistItem | null => {
     const { uid } = item;
@@ -55,10 +65,10 @@ function EditForm({ item, onDone }: { item: SetlistItem; onDone: () => void }) {
     if (source === "link") return videoId ? { uid, type: "video", videoId, title: typed || fallback } : null;
     if (source === "file") return file ? { uid, type: "video", file, title: typed || fallback } : null;
     if (source === "none") return typed || isOriginal ? { uid, type: "label", text: typed || fallback } : null;
-    // Hino ou passagem: título em branco volta ao original.
-    if (item.type === "hymn" || item.type === "passage") {
-      return { ...item, title: typed && typed !== original ? typed : undefined };
-    }
+    // Hino ou passagem: título em branco (ou igual) fica com o do próprio conteúdo.
+    const own = typed && typed !== fallback ? typed : undefined;
+    if (source === "hymn") return hymnId != null ? { uid, type: "hymn", hymnId, title: own } : null;
+    if (item.type === "passage") return { ...item, title: own };
     return null;
   };
   const next = build();
@@ -70,7 +80,8 @@ function EditForm({ item, onDone }: { item: SetlistItem; onDone: () => void }) {
   };
 
   const options: { id: Source; label: string }[] = [
-    ...(isOriginal ? [{ id: "original" as const, label: item.type === "hymn" ? "Hino" : "Passagem" }] : []),
+    ...(item.type === "passage" ? [{ id: "passage" as const, label: "Passagem" }] : []),
+    { id: "hymn", label: "Hino" },
     { id: "link", label: "Link do YouTube" },
     { id: "file", label: "Arquivo do computador" },
     { id: "none", label: "Nada" },
@@ -97,7 +108,8 @@ function EditForm({ item, onDone }: { item: SetlistItem; onDone: () => void }) {
         <Segmented options={options} value={source} onChange={setSource} />
       </div>
 
-      {source === "original" && <p className="text-sm text-ink-200">{original}</p>}
+      {source === "passage" && <p className="text-sm text-ink-200">{original}</p>}
+      {source === "hymn" && <HymnField hymnId={hymnId} onChange={setHymnId} />}
       {source === "link" && <LinkField url={url} onChange={setUrl} onEnter={save} />}
       {source === "file" && <FileField file={file} onChange={setFile} />}
 
